@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+*.env
+local.env
+.DS_Store
+# secrets / credentials — never commit
+*secret*
+*credential*
+*.pem
+*.key
