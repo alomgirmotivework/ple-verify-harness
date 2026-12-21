@@ -1,0 +1,183 @@
+name: ple-eval
+
+# Manual only. Runs eval/run.py on a COPY of this harness rewritten to
+# a self-served openai-compatible model (dev/prepare_local_entry.py),
+# judging with that same local model. Requires Actions secrets
+# HF_TOKEN (read token for the gated dev dataset) and MODEL_API_KEY,
+# plus a live Kaggle model tunnel for the whole run (dev/README.md).
+#
+# Only the exported artifacts/ and a sanitized score summary are
+# committed, to a dev branch (never main). The run directory is never
+# uploaded: it contains copies of gated task files.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Served model name (as listed at /v1/models)"
+        required: true
+        default: "qwen3-vl:8b-instruct"
+      model_base_url:
+        description: "Tunnel base URL, e.g. https://<name>.trycloudflare.com/v1"
+        required: true
+      tasks:
+        description: "Comma-separated task ids (empty = all 29; start with a subset)"
+        required: false
+        default: ""
+      compact_at:
+        description: "COMPACT_AT_TOKENS for the local entry copy"
+        required: true
+        default: "18000"
+      max_output:
+        description: "MAX_OUTPUT_TOKENS for the local entry copy"
+        required: true
+        default: "6000"
+      attempts:
+        description: "Max attempts per task on evaluator faults"
+        required: true
+        default: "1"
+      publish_branch:
+        description: "Branch for artifacts/ + summary (empty = do not publish; never main)"
+        required: false
+        default: "dev-artifacts"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ple-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      MODEL_NAME: ${{ inputs.model }}
+      MODEL_BASE_URL: ${{ inputs.model_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness-src
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: google-research/ple
+          ref: 5cf736f8b6f28eea71cae52de0c3bedaa88fa2
+          path: ple
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preflight (secrets, endpoint, disk)
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          test -n "$MODEL_API_KEY" || { echo "Actions secret MODEL_API_KEY is missing"; exit 1; }
+          test -n "$HF_TOKEN" || { echo "Actions secret HF_TOKEN is missing"; exit 1; }
+          case "$MODEL_BASE_URL" in https://*/v1) ;; *) echo "model_base_url must be https://.../v1"; exit 1;; esac
+          case "${{ inputs.publish_branch }}" in main|master) echo "refusing to publish artifacts to main/master from a dev run"; exit 1;; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$MODEL_BASE_URL/models" || true)
+          echo "unauthenticated /models -> $code (want 401)"
+          curl -fsS -H "Authorization: Bearer $MODEL_API_KEY" "$MODEL_BASE_URL/models" \
+            | python -c "import json,sys; print('served models:', [m.get('id') for m in json.load(sys.stdin).get('data',[])])"
+          df -h / | tail -1
+          docker --version
+      - name: Free runner disk for world images
+        continue-on-error: true
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
+      - name: Prepare committed local entry copy
+        run: |
+          cp -a harness-src entry
+          rm -rf entry/.git
+          python entry/dev/prepare_local_entry.py entry \
+            --model "$MODEL_NAME" \
+            --compact-at "${{ inputs.compact_at }}" \
+            --max-output "${{ inputs.max_output }}"
+          cd entry
+          git init -q -b main
+          git config user.email "dev@example.org"
+          git config user.name "ple dev"
+          git add -A
+          git commit -qm "local-model entry copy for dev eval"
+          grep -E '^(name|model_api|model_base_url):' submission.yaml
+      - name: Run dev eval (trials=1; GPU session must stay up)
+        id: eval
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python -m pip install -q uv
+          export PATH="$HOME/.local/bin:$PATH"
+          uv tool install harbor==0.20.0 --with websockets
+          printf 'MODEL_API_KEY=%s\nHF_TOKEN=%s\n' "$MODEL_API_KEY" "$HF_TOKEN" > ple/local.env
+          cd ple
+          set +e
+          if [ -n "${{ inputs.tasks }}" ]; then
+            uv run python eval/run.py ../entry --env-file local.env \
+              --model-base-url "$MODEL_BASE_URL" \
+              --tasks "${{ inputs.tasks }}" \
+              --trials 1 --attempts "${{ inputs.attempts }}" \
+              --out ../ple-runs/run
+          else
+            uv run python eval/run.py ../entry --env-file local.env \
+              --model-base-url "$MODEL_BASE_URL" \
+              --trials 1 --attempts "${{ inputs.attempts }}" \
+              --out ../ple-runs/run
+          fi
+          code=$?
+          set -e
+          echo "eval_exit=$code" >> "$GITHUB_OUTPUT"
+          echo "eval/run.py exit code: $code (1 can mean some tasks unmeasured)"
+      - name: Sanitized score summary
+        if: always()
+        run: |
+          if [ -f ple-runs/run/results.json ]; then
+            python harness-src/dev/summarize_results.py \
+              ple-runs/run/results.json --out dev-summary.json
+          else
+            echo "no results.json produced"
+          fi
+          if [ -d entry/artifacts ]; then
+            echo "artifacts size/files:"
+            du -sh entry/artifacts
+            find entry/artifacts -type f | wc -l
+          else
+            echo "no entry/artifacts exported"
+          fi
+      - name: Publish artifacts + summary to dev branch
+        if: always() && inputs.publish_branch != ''
+        run: |
+          if [ ! -d entry/artifacts ]; then
+            echo "nothing to publish"; exit 0
+          fi
+          bytes=$(du -sb entry/artifacts | cut -f1)
+          files=$(find entry/artifacts -type f | wc -l)
+          echo "artifacts: $bytes bytes, $files files (limits 512MiB / 10000)"
+          test "$bytes" -le 536870912 || { echo "artifacts over 512MiB"; exit 1; }
+          test "$files" -le 10000 || { echo "artifacts over 10000 files"; exit 1; }
+          cd harness-src
+          git config user.email "dev@example.org"
+          git config user.name "ple dev"
+          branch="${{ inputs.publish_branch }}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git fetch origin "$branch"
+            git checkout -B "$branch" "origin/$branch"
+          else
+            git checkout -B "$branch"
+          fi
+          rm -rf artifacts
+          cp -a ../entry/artifacts artifacts
+          cp ../dev-summary.json dev-summary.json 2>/dev/null || true
+          git add artifacts dev-summary.json
+          git commit -m "Dev artifacts: ${{ inputs.model }} tasks='${{ inputs.tasks }}' run ${{ github.run_id }}" || echo "no changes to commit"
+          git push origin "$branch"
+      - name: Report eval exit code
+        if: always()
+        run: |
+          code="${{ steps.eval.outputs.eval_exit }}"
+          echo "eval_exit=$code"
+          test "$code" = "0"

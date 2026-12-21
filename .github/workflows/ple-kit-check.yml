@@ -1,0 +1,94 @@
+name: ple-kit-check
+
+# Manual only. Runs the official kit check (Docker) against a COPY of
+# this harness rewritten to a self-served openai-compatible model
+# (dev/prepare_local_entry.py). The submitted entry stays on
+# google-cloud/gemini-4-neon; the local switch is documented in the
+# Writeup. Requires Actions secret MODEL_API_KEY (same value as the
+# Kaggle notebook secret) and a live model tunnel (dev/README.md).
+# Raw kit logs are NOT uploaded: they can contain unredacted output.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Served model name (as listed at /v1/models)"
+        required: true
+        default: "qwen3-vl:8b-instruct"
+      model_base_url:
+        description: "Tunnel base URL, e.g. https://<name>.trycloudflare.com/v1"
+        required: true
+      compact_at:
+        description: "COMPACT_AT_TOKENS for the local entry copy"
+        required: true
+        default: "18000"
+      max_output:
+        description: "MAX_OUTPUT_TOKENS for the local entry copy"
+        required: true
+        default: "6000"
+      rebuild:
+        description: "Force uncached kit build (--rebuild)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  kit-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODEL_NAME: ${{ inputs.model }}
+      MODEL_BASE_URL: ${{ inputs.model_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness-src
+      - uses: actions/checkout@v4
+        with:
+          repository: google-research/ple
+          ref: 5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2
+          path: ple
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preflight (secrets present, endpoint authed, disk/docker)
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          test -n "$MODEL_API_KEY" || { echo "Actions secret MODEL_API_KEY is missing"; exit 1; }
+          case "$MODEL_BASE_URL" in https://*/v1) ;; *) echo "model_base_url must be https://.../v1"; exit 1;; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$MODEL_BASE_URL/models" || true)
+          echo "unauthenticated /models -> $code (want 401)"
+          curl -fsS -H "Authorization: Bearer $MODEL_API_KEY" "$MODEL_BASE_URL/models" \
+            | python -c "import json,sys; print('served models:', [m.get('id') for m in json.load(sys.stdin).get('data',[])])"
+          df -h / | tail -1
+          docker --version
+      - name: Prepare committed local entry copy
+        run: |
+          cp -a harness-src entry
+          rm -rf entry/.git
+          python entry/dev/prepare_local_entry.py entry \
+            --model "$MODEL_NAME" \
+            --compact-at "${{ inputs.compact_at }}" \
+            --max-output "${{ inputs.max_output }}"
+          cd entry
+          git init -q -b main
+          git config user.email "dev@example.org"
+          git config user.name "ple dev"
+          git add -A
+          git commit -qm "local-model entry copy for kit check"
+          grep -E '^(name|model_api|model_base_url):' submission.yaml
+      - name: Kit check
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          python -m pip install -q uv
+          printf 'MODEL_API_KEY=%s\n' "$MODEL_API_KEY" > ple/local.env
+          cd ple
+          extra=""
+          if [ "${{ inputs.rebuild }}" = "true" ]; then extra="--rebuild"; fi
+          uv run python -m kit check ../entry \
+            --env-file local.env \
+            --model-base-url "$MODEL_BASE_URL" $extra
