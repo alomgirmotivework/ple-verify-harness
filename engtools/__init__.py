@@ -12,6 +12,7 @@ from .effort import effort_for_role
 from .gemini_shape import (normalize_level, retry_delay,
                            shape_gemini_request, shape_openai_request)
 from .inspect import inspect_file
+from .playbooks import detect_domains, playbook_note
 from .roles import planner_user, system_prompt, verifier_user, worker_user
 from .verifier import VerifyLoop, parse_verdict
 from .verify import CheckResult, verify_deliverables
@@ -27,6 +28,7 @@ __all__ = [
     "effort_for_role",
     "extract_deliverables",
     "gate",
+    "detect_domains",
     "inspect_file",
     "normalize_level",
     "planner_user",
@@ -35,6 +37,7 @@ __all__ = [
     "shape_openai_request",
     "system_prompt",
     "parse_verdict",
+    "playbook_note",
     "register_markdown",
     "skeleton_for",
     "verifier_user",
