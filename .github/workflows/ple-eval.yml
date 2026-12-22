@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: google-research/ple
-          ref: 5cf736f8b6f28eea71cae52de0c3bedaa88fa2
+          ref: 5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2
           path: ple
       - uses: actions/setup-python@v5
         with:
