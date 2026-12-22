@@ -1,0 +1,14 @@
+{
+  "dataset_commit": null,
+  "mean_score": 0.0,
+  "model": "openai-compatible/qwen3-vl:8b-instruct",
+  "tasks": [
+    {
+      "score": 0.0,
+      "status": "harness: NonZeroAgentExitCodeError",
+      "task_id": "lv-cable-sizing"
+    }
+  ],
+  "tasks_listed": 1,
+  "tasks_scored": 1
+}
