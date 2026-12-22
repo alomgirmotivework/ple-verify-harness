@@ -52,6 +52,7 @@ try:  # serve-side engineering verification layer (pure stdlib, lazy)
       gate,
       inspect_file as eng_inspect_file,
       parse_verdict,
+      playbook_note,
       register_markdown,
       shape_openai_request,
       skeleton_for,
@@ -60,6 +61,7 @@ try:  # serve-side engineering verification layer (pure stdlib, lazy)
   )
 except Exception:  # pragma: no cover - protocol must never break
   Constraint = Usage = VerifyLoop = None  # type: ignore[assignment]
+  playbook_note = None  # type: ignore[assignment]
 
 MODEL = os.environ.get("MODEL_NAME", "")
 # The model's highest reasoning level: max for Claude, GLM, GPT-6 and
@@ -704,6 +706,16 @@ def checklist_note(deliverables: list[str]) -> str:
   )
 
 
+def safe_playbook_note(instruction: str) -> str:
+  """Domain playbook note; any failure yields no note, never a crash."""
+  if playbook_note is None:
+    return ""
+  try:
+    return playbook_note(instruction)
+  except Exception:
+    return ""
+
+
 class MCPServer(taskbridge.MCPClient):
   """Client wrapper for a single task MCP server and its discovered tools."""
 
@@ -999,7 +1011,8 @@ class Agent:
         {
             "role": "user",
             "content": self.session.instruction
-            + checklist_note(self.deliverables),
+            + checklist_note(self.deliverables)
+            + safe_playbook_note(self.session.instruction),
         },
     ]
     # head: the text of an answer cut off at the output limit
