@@ -47,7 +47,7 @@ class TestChecklist(unittest.TestCase):
         )
         found = extract_deliverables(text)
         self.assertEqual(found[:2], ["output/report.md", "results.csv"])
-        self.assertNotIn("model.ifc", found)  # non-extractable, not a candidate
+        self.assertIn("model.ifc", found)  # binary deliverables are candidates (eval #3)
         self.assertIn("DRAFT", skeleton_for("output/report.md"))
         self.assertIn("0", skeleton_for("results.csv"))
 

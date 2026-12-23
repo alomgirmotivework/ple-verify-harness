@@ -113,3 +113,42 @@ class TestExitGuards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDeliverableExportShape(unittest.TestCase):
+    """ple-eval #3: absolute submission.zip deliverable was missed."""
+
+    def test_extract_absolute_zip_first(self):
+        from engtools.checklist import extract_deliverables
+        got = extract_deliverables(
+            "Inputs in data.xlsx. Write the package to "
+            "/filesystem/blind/output/submission.zip and see "
+            "https://example.com/files/notes.pdf"
+        )
+        self.assertEqual(got[0], "/filesystem/blind/output/submission.zip")
+        self.assertNotIn("notes.pdf", " ".join(got))
+
+    def test_zip_skeleton_is_real_zip_and_written(self):
+        import io, zipfile
+        agent = make_agent()
+        agent.deliverables = ["/work/output/submission.zip"]
+        asyncio.run(agent.write_early_skeletons())
+        data = agent.session.files["/work/output/submission.zip"]
+        self.assertEqual(zipfile.ZipFile(io.BytesIO(data)).namelist(),
+                         ["README.md"])
+        # usable export shape: file exists non-empty; check flags draft
+        problems = serve.check_deliverable_bytes(
+            "/work/output/submission.zip", data)
+        self.assertTrue(any("skeleton" in p for p in problems))
+
+    def test_done_gate_blocks_missing_deliverable(self):
+        agent = make_agent()
+        agent.deliverables = ["/work/output/submission.zip"]
+        agent.verify_loop = None
+        agent.finish_margin = 180
+        agent.session.time_left = lambda: 10000
+        fix = asyncio.run(agent.verify_before_done("all done"))
+        self.assertIn("Not done yet", fix)
+        # bounded: after 2 rounds it lets the run finish
+        asyncio.run(agent.verify_before_done("all done"))
+        self.assertIsNone(asyncio.run(agent.verify_before_done("all done")))
