@@ -31,6 +31,10 @@ def transform(text, model, compact_at, max_output):
     env_updates = {
         "COMPACT_AT_TOKENS": str(compact_at),
         "MAX_OUTPUT_TOKENS": str(max_output),
+        # Slow local model: finish with a deliverable, never be killed.
+        # ple-eval #2 (22 Dec) ran 2h28m on one task and exited nonzero.
+        "PLE_MAX_TURNS": "40",
+        "PLE_TIME_BUDGET_SEC": "2700",
     }
     in_env = False
     env_done = set()
@@ -83,8 +87,8 @@ def main(argv=None):
     p.add_argument("entry", help="path to the COPY of the harness to rewrite")
     p.add_argument("--model", required=True,
                    help="served model name, e.g. qwen3-vl:8b-instruct")
-    p.add_argument("--compact-at", type=int, default=18000)
-    p.add_argument("--max-output", type=int, default=6000)
+    p.add_argument("--compact-at", type=int, default=12000)
+    p.add_argument("--max-output", type=int, default=3000)
     args = p.parse_args(argv)
     path = pathlib.Path(args.entry) / "submission.yaml"
     original = path.read_text()
