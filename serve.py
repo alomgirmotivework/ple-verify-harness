@@ -35,6 +35,7 @@ import posixpath
 import re
 import sys
 import tempfile
+import time
 import types
 from typing import Any
 
@@ -90,6 +91,11 @@ MAX_TOOLS = 128
 KEEP_RECENT_RESULTS = 12
 FINISH_MARGIN_SEC = 180
 RETRY_WAITS = (5, 15, 30, 60, 120)
+# Safety caps (0 = off). The $0 local dev entry sets small values via
+# prepare_local_entry.py so a slow local model finishes with a gradable
+# deliverable instead of being killed; Stage 2 defaults stay generous.
+PLE_MAX_TURNS = int(os.environ.get("PLE_MAX_TURNS", "0") or 0)
+PLE_TIME_BUDGET_SEC = int(os.environ.get("PLE_TIME_BUDGET_SEC", "0") or 0)
 # How endpoints word an error saying the conversation no longer fits (xAI's:
 # "maximum prompt length is N but the request contains M tokens"). OpenAI's
 # error for too many tools ("'tools': array too long") does not match.
@@ -978,8 +984,41 @@ class Agent:
     # whether calls go to the Responses API rather than Chat Completions
     self.responses = MODEL.lower().startswith(RESPONSES_MODELS)
     self.finish_margin = FINISH_MARGIN_SEC
+    self.max_turns = PLE_MAX_TURNS
+    self.time_budget_sec = PLE_TIME_BUDGET_SEC
+    self.started_at = time.monotonic()
+    self.turns = 0
 
   async def run(self) -> str:
+    """Guarded entry: never raise out of the agent loop.
+
+    A model/tunnel/tool failure after hours of work must still end with
+    done + whatever summary/deliverable exists, not a nonzero agent exit
+    (ple-eval #2, 22 Dec: score 0, NonZeroAgentExitCodeError).
+    Cancellation still propagates so the evaluator deadline works.
+    """
+    try:
+      return await self._run_inner()
+    except (asyncio.CancelledError, taskbridge.Cancelled):
+      raise
+    except Exception as exc:  # noqa: BLE001 - done beats crash
+      print(
+          f"agent loop ended on error: {type(exc).__name__}: {exc}",
+          flush=True,
+      )
+      try:
+        await self.session.log(
+            f"agent loop ended on error: {type(exc).__name__}: {exc}"[:500]
+        )
+      except Exception:
+        pass
+      return (
+          self.session.final_message
+          or "Work stopped on an internal/model error; any deliverable "
+          "files written so far are in the workdir."
+      )
+
+  async def _run_inner(self) -> str:
     """Runs the agent tool-calling loop until the task is complete.
 
     Returns:
@@ -999,6 +1038,20 @@ class Agent:
         self.deliverables = extract_deliverables(self.session.instruction)
       except Exception:
         self.deliverables = []
+    await self.write_early_skeletons()
+    if not self.session.final_message:
+      # Ensures done/final_message.md exists even if the loop dies later.
+      self.session.final_message = (
+          "Draft deliverable skeleton(s) written; work in progress."
+          if self.deliverables
+          else "Work in progress."
+      )
+    print(
+        f"agent start: deliverables={self.deliverables} "
+        f"max_turns={self.max_turns} budget_sec={self.time_budget_sec} "
+        f"time_left={left}",
+        flush=True,
+    )
     self.messages = [
         {
             "role": "system",
@@ -1018,6 +1071,20 @@ class Agent:
     # head: the text of an answer cut off at the output limit
     nudges, head = 0, ""
     while True:
+      self.turns += 1
+      print(
+          f"agent turn {self.turns} role={self.next_role} "
+          f"elapsed={int(time.monotonic() - self.started_at)}s "
+          f"prompt_tokens={self.prompt_tokens}",
+          flush=True,
+      )
+      if self.max_turns and self.turns > self.max_turns:
+        return await self.finish("Turn limit reached.")
+      if (
+          self.time_budget_sec
+          and time.monotonic() - self.started_at > self.time_budget_sec
+      ):
+        return await self.finish("Time budget reached.")
       left = self.session.time_left()
       if left is not None and left < self.finish_margin:
         return await self.finish("Time is almost up.")
@@ -1072,6 +1139,12 @@ class Agent:
         })
         continue
       nudges, head = 0, ""
+      print(
+          f"agent turn {self.turns}: {len(reply.calls)} tool call(s) "
+          f"{[c.get('name') for c in reply.calls.values()]} "
+          f"finish={reply.finish}",
+          flush=True,
+      )
       for call, args in zip(reply.calls.values(), arguments):
         result = (
             await self.run_tool(call["name"], args)
@@ -1122,9 +1195,35 @@ class Agent:
               )
           ).text
       )
-    except (CutOff, openai.OpenAIError, OutOfTime):
+    except (asyncio.CancelledError, taskbridge.Cancelled):
+      raise
+    except Exception:
       text = ""
-    return text or self.session.final_message
+    return (
+        text
+        or self.session.final_message
+        or "Deliverables written so far are in the workdir."
+    )
+
+  async def write_early_skeletons(self) -> None:
+    """Write a gradable skeleton for each named deliverable up front.
+
+    Only creates files that are missing/empty; never overwrites work.
+    Any failure is ignored -- the model can still write the file itself.
+    """
+    if Usage is None or not self.deliverables:
+      return
+    for path in self.deliverables[:8]:
+      try:
+        existing = await self.session.read_file(self.path(path))
+        if existing.strip():
+          continue
+      except Exception:
+        pass
+      try:
+        await self.session.write_file(self.path(path), skeleton_for(path))
+      except Exception:
+        pass
 
   async def connect_mcp(self) -> str:
     """Connects to the task's MCP servers and registers their tools.
@@ -2103,7 +2202,17 @@ async def solve(session: taskbridge.Session) -> str:
       f" {len(session.mcp_servers)} MCP server(s)",
       file=sys.stderr,
   )
-  return await Agent(session).run()
+  try:
+    return await Agent(session).run()
+  except (asyncio.CancelledError, taskbridge.Cancelled):
+    raise
+  except Exception as exc:  # noqa: BLE001 - done beats crash
+    print(f"solve error: {type(exc).__name__}: {exc}", file=sys.stderr)
+    return (
+        session.final_message
+        or "Work stopped on an internal/model error; any deliverable "
+        "files written so far are in the workdir."
+    )
 
 
 if __name__ == "__main__":
