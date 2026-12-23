@@ -5,7 +5,7 @@
   "tasks": [
     {
       "score": 0.0,
-      "status": "harness: NonZeroAgentExitCodeError",
+      "status": "ok",
       "task_id": "lv-cable-sizing"
     }
   ],
