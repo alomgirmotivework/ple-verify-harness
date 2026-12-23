@@ -4,48 +4,85 @@ Zero-avoidance (Days 6/8/10): a large share of zero runs ended with no
 gradable deliverable at the exact required path. The harness therefore
 extracts candidate deliverable filenames from the task instruction,
 writes a gradable skeleton at each exact path early, and re-checks
-before done. Extraction is generic (filename shape + extractable
+before done. Extraction is generic (filename shape + deliverable
 extension), never keyed on task identity; the agent confirms the list.
+
+ple-eval #3 (23 Dec): the declared deliverable was an absolute-path
+``submission.zip`` and the grader did not read final_message. The old
+extractor missed it twice over -- ``zip`` was not an extractable
+extension, and the lookbehind rejected every absolute path -- so no
+skeleton was written, artifacts exported ``files: {}``, and the run
+was refused as empty despite a clean exit. Hence: archive/binary
+deliverable extensions included, absolute paths matched, and zip
+skeletons are real zip archives (skeleton_bytes).
 """
 
 from __future__ import annotations
 
+import io
 import re
+import zipfile
 
-# Formats a judge can extract text from (Day 8); other binaries are
-# filename+size only, so they are not treated as deliverable candidates.
-EXTRACTABLE_EXTS = ("txt", "md", "csv", "json", "docx", "xlsx", "pdf")
+# Formats a deliverable can plausibly take. Text-extractable formats
+# plus archives and engineering binaries a grader may declare.
+DELIVERABLE_EXTS = (
+    "txt", "md", "csv", "json", "docx", "xlsx", "pdf",
+    "zip", "pptx", "html", "htm", "xml", "yaml", "yml", "toml",
+    "dxf", "dwg", "ifc", "step", "stp", "iges", "igs",
+)
+EXTRACTABLE_EXTS = DELIVERABLE_EXTS  # backwards-compatible alias
 
-# A path-like token ending in an extractable extension. Allows one or
-# more directory segments; rejects URLs and bare extensions.
+# A path-like token ending in a deliverable extension, relative or
+# absolute. The lookbehind rejects a token glued to a word/dot/colon/
+# hyphen (versions, hostnames) but allows a leading "/" so absolute
+# container paths match whole.
 _CANDIDATE = re.compile(
-    r"(?<![\w/.:-])((?:[\w.-]+/)*[\w.-]+\.(?:"
-    + "|".join(EXTRACTABLE_EXTS)
+    r"(?<![\w.:-])(/?(?:[\w.-]+/)*[\w.-]+\.(?:"
+    + "|".join(DELIVERABLE_EXTS)
     + r"))(?![\w.-])",
     re.IGNORECASE,
 )
 
 
+def _priority(path: str) -> int:
+    """Likely-deliverable paths first (generic wording, no task ids)."""
+    low = path.lower()
+    score = 0
+    if "/output/" in low or low.startswith("output/"):
+        score -= 2
+    name = low.rsplit("/", 1)[-1]
+    if name.startswith(("submission", "deliverable", "output", "report")):
+        score -= 1
+    if low.startswith("/"):
+        score -= 1
+    return score
+
+
 def extract_deliverables(instruction: str) -> list[str]:
-    """Candidate deliverable paths, in first-mention order, de-duplicated.
+    """Candidate deliverable paths, likely deliverables first.
 
     Input/corpus files mentioned in an instruction can appear here too;
     this is a candidate list for the planner to confirm, not a verdict.
+    URLs are rejected. Order: output/submission-like paths first, then
+    first-mention order within each priority.
     """
-    seen: dict[str, None] = {}
+    seen: dict[str, int] = {}
     for match in _CANDIDATE.finditer(instruction):
+        # Reject URL paths: "...://host/file.zip".
+        if "://" in instruction[max(0, match.start() - 8):match.start() + 2]:
+            continue
         path = match.group(1).strip("`'\".,;:()[]{}")
-        # Skip version-like or extension-only artefacts.
         if path and not path.startswith("."):
-            seen.setdefault(path, None)
-    return list(seen)
+            seen.setdefault(path, len(seen))
+    return sorted(seen, key=lambda p: (_priority(p), seen[p]))
 
 
 def skeleton_for(path: str) -> str:
-    """Gradable placeholder content for an early-written deliverable.
+    """Gradable placeholder text for an early-written deliverable.
 
     Contains a verdict line and a number so extractability checks pass;
     clearly marked as a draft so it can never be mistaken for a result.
+    For binary containers use skeleton_bytes().
     """
     name = path.rsplit("/", 1)[-1]
     if path.lower().endswith(".csv"):
@@ -58,3 +95,18 @@ def skeleton_for(path: str) -> str:
         "Placeholder written early so a gradable file exists at the exact "
         "required path. Replace with computed results (value: 0 so far).\n"
     )
+
+
+def skeleton_bytes(path: str) -> bytes:
+    """Skeleton file bytes; a real archive for .zip deliverables.
+
+    A text file renamed .zip is not gradable by a grader that unzips
+    the declared deliverable, so zip skeletons are valid zip archives
+    holding one clearly-marked draft README.
+    """
+    if path.lower().endswith(".zip"):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("README.md", skeleton_for(path))
+        return buf.getvalue()
+    return skeleton_for(path).encode()

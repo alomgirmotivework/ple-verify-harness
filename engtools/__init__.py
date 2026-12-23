@@ -6,7 +6,7 @@ IFC/XLSX inspectors land in the 25-27 Dec milestone with pinned deps.
 """
 
 from .budget import Budget, Usage, clip_tool_output
-from .checklist import extract_deliverables, skeleton_for
+from .checklist import extract_deliverables, skeleton_bytes, skeleton_for
 from .constraints import Constraint, GateDecision, gate, register_markdown
 from .effort import effort_for_role
 from .gemini_shape import (normalize_level, retry_delay,
@@ -39,6 +39,7 @@ __all__ = [
     "parse_verdict",
     "playbook_note",
     "register_markdown",
+    "skeleton_bytes",
     "skeleton_for",
     "verifier_user",
     "verify_deliverables",
