@@ -33,8 +33,11 @@ import json
 import os
 import posixpath
 import re
+import io
+import shlex
 import sys
 import tempfile
+import zipfile
 import time
 import types
 from typing import Any
@@ -56,6 +59,7 @@ try:  # serve-side engineering verification layer (pure stdlib, lazy)
       playbook_note,
       register_markdown,
       shape_openai_request,
+      skeleton_bytes,
       skeleton_for,
       system_prompt as role_system_prompt,
       verifier_user,
@@ -63,6 +67,7 @@ try:  # serve-side engineering verification layer (pure stdlib, lazy)
 except Exception:  # pragma: no cover - protocol must never break
   Constraint = Usage = VerifyLoop = None  # type: ignore[assignment]
   playbook_note = None  # type: ignore[assignment]
+  skeleton_bytes = None  # type: ignore[assignment]
 
 MODEL = os.environ.get("MODEL_NAME", "")
 # The model's highest reasoning level: max for Claude, GLM, GPT-6 and
@@ -685,7 +690,24 @@ def check_deliverable_bytes(path: str, data: bytes | None) -> list[str]:
   if not data:
     problems.append("empty file")
   suffix = posixpath.splitext(path)[1].lower()
-  if suffix not in {".txt", ".md", ".csv", ".json", ".docx", ".xlsx", ".pdf"}:
+  if suffix == ".zip":
+    if data[:2] != b"PK":
+      problems.append("not a zip archive")
+    else:
+      try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+          names = zf.namelist()
+          draft = names == ["README.md"] and (
+              b"DRAFT - not yet computed" in zf.read("README.md")
+          )
+      except Exception:
+        problems.append("unreadable zip archive")
+      else:
+        if not names:
+          problems.append("empty zip archive")
+        elif draft:
+          problems.append("still the early skeleton draft")
+  elif suffix not in {".txt", ".md", ".csv", ".json", ".docx", ".xlsx", ".pdf"}:
     problems.append(f"non-extractable format {suffix or '(none)'}")
   elif suffix in {".txt", ".md", ".csv", ".json"}:
     text = data.decode("utf-8", "replace")
@@ -998,7 +1020,9 @@ class Agent:
     Cancellation still propagates so the evaluator deadline works.
     """
     try:
-      return await self._run_inner()
+      result = await self._run_inner()
+      await self.write_early_skeletons()
+      return result
     except (asyncio.CancelledError, taskbridge.Cancelled):
       raise
     except Exception as exc:  # noqa: BLE001 - done beats crash
@@ -1012,6 +1036,7 @@ class Agent:
         )
       except Exception:
         pass
+      await self.write_early_skeletons()
       return (
           self.session.final_message
           or "Work stopped on an internal/model error; any deliverable "
@@ -1214,16 +1239,36 @@ class Agent:
     if Usage is None or not self.deliverables:
       return
     for path in self.deliverables[:8]:
+      target = self.path(path)
       try:
-        existing = await self.session.read_file(self.path(path))
+        existing = await self.session.read_file(target)
         if existing.strip():
           continue
       except Exception:
         pass
-      try:
-        await self.session.write_file(self.path(path), skeleton_for(path))
-      except Exception:
-        pass
+      data = skeleton_bytes(path) if skeleton_bytes else skeleton_for(path)
+      for attempt in (1, 2):
+        try:
+          parent = posixpath.dirname(target)
+          if parent and hasattr(self.session, "exec"):
+            await self.session.exec(
+                f"mkdir -p {shlex.quote(parent)}", timeout_sec=60
+            )
+          await self.session.write_file(target, data)
+          written = await self.session.read_file(target)
+          if not written.strip():
+            raise OSError("skeleton readback empty")
+          print(f"skeleton written: {target} ({len(written)} bytes)",
+                flush=True)
+          break
+        except (asyncio.CancelledError, taskbridge.Cancelled):
+          raise
+        except Exception as exc:  # log, never swallow silently
+          print(
+              f"skeleton write failed ({attempt}/2) {target}: "
+              f"{type(exc).__name__}: {exc}",
+              flush=True,
+          )
 
   async def connect_mcp(self) -> str:
     """Connects to the task's MCP servers and registers their tools.
@@ -1900,13 +1945,30 @@ class Agent:
     Never blocks finishing on verifier errors or low time: a gradable
     deliverable plus summary beats a crashed/timed-out run.
     """
+    left = self.session.time_left()
+    if left is not None and left < self.finish_margin + 180:
+      return None
+    # Deterministic gate: never accept done while a candidate
+    # deliverable is missing or still the early skeleton, whatever
+    # the model/verifier says (ple-eval #3 finished in minutes with
+    # no deliverable file). Bounded so it cannot loop forever.
+    if self.deliverables and getattr(self, "done_fix_rounds", 0) < 2:
+      checks = await self.verify_tool(self.deliverables)
+      if "FAIL " in checks:
+        self.done_fix_rounds = getattr(self, "done_fix_rounds", 0) + 1
+        print(f"done-gate fix round {self.done_fix_rounds}:\n{checks}",
+              flush=True)
+        return (
+            "Not done yet: deliverable checks failed:\n" + checks
+            + "\nWrite the real deliverable content at each exact "
+            "path above (for a .zip deliverable, build a real zip "
+            "archive containing the required files), then answer "
+            "with your summary."
+        )
     if (
         self.verify_loop is None
         or os.environ.get("PLE_VERIFY", "1") == "0"
     ):
-      return None
-    left = self.session.time_left()
-    if left is not None and left < self.finish_margin + 180:
       return None
     try:
       summary = final_text or self.session.final_message
