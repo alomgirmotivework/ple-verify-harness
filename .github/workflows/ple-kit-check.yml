@@ -21,11 +21,11 @@ on:
       compact_at:
         description: "COMPACT_AT_TOKENS for the local entry copy"
         required: true
-        default: "18000"
+        default: "12000"
       max_output:
         description: "MAX_OUTPUT_TOKENS for the local entry copy"
         required: true
-        default: "6000"
+        default: "3000"
       rebuild:
         description: "Force uncached kit build (--rebuild)"
         type: boolean
