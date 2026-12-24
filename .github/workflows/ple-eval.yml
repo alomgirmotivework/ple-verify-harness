@@ -51,7 +51,7 @@ concurrency:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 240
     env:
       MODEL_NAME: ${{ inputs.model }}
       MODEL_BASE_URL: ${{ inputs.model_base_url }}
@@ -86,13 +86,34 @@ jobs:
       - name: Free runner disk for world images
         continue-on-error: true
         run: |
+          # ple-eval #5 (24 Dec, 6 tasks) died at 51m: No space left on
+          # device while building task verifier images. Free aggressively
+          # and shard small (1-2 tasks/run); subset runs accumulate via
+          # the seeded artifacts/ below.
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" \
+            /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache \
+            /usr/local/lib/node_modules /usr/share/miniconda || true
+          docker system prune -af --volumes || true
           df -h / | tail -1
       - name: Prepare committed local entry copy
         run: |
           cp -a harness-src entry
           rm -rf entry/.git
+          # Seed prior dev artifacts so a subset run updates only its
+          # task folders and leaves the rest (documented subset
+          # behaviour); publish then carries the accumulated set.
+          branch="${{ inputs.publish_branch }}"
+          if [ -n "$branch" ] && git -C harness-src ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git -C harness-src fetch -q origin "$branch"
+            git -C harness-src show "origin/$branch:dev-summary.json" >/dev/null 2>&1 || true
+            rm -rf /tmp/seed && mkdir -p /tmp/seed
+            git -C harness-src archive "origin/$branch" artifacts 2>/dev/null | tar -x -C /tmp/seed || true
+            if [ -d /tmp/seed/artifacts ]; then
+              cp -a /tmp/seed/artifacts entry/artifacts
+              echo "seeded prior artifacts: $(find entry/artifacts -mindepth 1 -maxdepth 1 -type d | wc -l) task folders"
+            fi
+          fi
           python entry/dev/prepare_local_entry.py entry \
             --model "$MODEL_NAME" \
             --compact-at "${{ inputs.compact_at }}" \
