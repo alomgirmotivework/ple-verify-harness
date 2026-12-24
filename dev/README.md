@@ -36,6 +36,7 @@ Ollama qwen3-vl:8b-instruct  ->   ple-kit-check.yml  (kit check, Docker)
    from kaggle_secrets import UserSecretsClient
    import os
    os.environ["MODEL_API_KEY"] = UserSecretsClient().get_secret("MODEL_API_KEY")
+   !apt-get update -qq && apt-get install -y -qq zstd
    !curl -fsSL https://ollama.com/install.sh | sh
    !git clone -q https://github.com/alomgirmotivework/ple-verify-harness.git
    !python ple-verify-harness/dev/kaggle_model_server.py \

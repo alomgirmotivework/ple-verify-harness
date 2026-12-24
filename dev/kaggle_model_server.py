@@ -180,6 +180,7 @@ def main(argv=None):
         return 2
     if not shutil.which("ollama"):
         print("Ollama not found. In the notebook run:\n"
+              "  !apt-get update -qq && apt-get install -y -qq zstd\n"
               "  !curl -fsSL https://ollama.com/install.sh | sh\n"
               "then re-run this script.")
         return 2
