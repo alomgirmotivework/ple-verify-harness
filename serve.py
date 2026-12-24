@@ -720,6 +720,41 @@ def check_deliverable_bytes(path: str, data: bytes | None) -> list[str]:
   return problems
 
 
+def deliverable_excerpt(path: str, data: bytes | None,
+                        max_chars: int = 4000) -> str:
+  """Text excerpt of a deliverable for the independent verifier (pure).
+
+  ple-eval #4 (23 Dec) finished in 117s with score 0: the verifier saw
+  only the worker's own summary plus existence checks, so a shallow
+  deliverable could pass on its own description. The verifier now also
+  sees actual deliverable content (text formats decoded, zip members
+  listed with text excerpts, other binaries by size only), clipped so
+  it cannot blow the verifier context.
+  """
+  if data is None:
+    return f"### {path}\n(missing or unreadable)"
+  suffix = posixpath.splitext(path)[1].lower()
+  head = f"### {path} ({len(data)} bytes)"
+  if suffix == ".zip":
+    try:
+      with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        parts = [head, "zip members: " + ", ".join(zf.namelist())]
+        for name in zf.namelist():
+          if posixpath.splitext(name)[1].lower() in {
+              ".txt", ".md", ".csv", ".json", ".xml", ".html"}:
+            text = zf.read(name).decode("utf-8", "replace")
+            parts.append(f"--- {name} ---\n{text[:max_chars]}")
+            if sum(len(x) for x in parts) > max_chars:
+              break
+        return "\n".join(parts)[:max_chars + 500]
+    except Exception:
+      return head + "\n(unreadable zip archive)"
+  if suffix in {".txt", ".md", ".csv", ".json", ".xml", ".html",
+                ".yaml", ".yml", ".toml"}:
+    return head + "\n" + data.decode("utf-8", "replace")[:max_chars]
+  return head + "\n(binary deliverable; content not excerpted)"
+
+
 def checklist_note(deliverables: list[str]) -> str:
   """Initial-message checklist from candidate deliverable paths (pure)."""
   if not deliverables:
@@ -1975,6 +2010,17 @@ class Agent:
       if self.deliverables:
         checks = await self.verify_tool(self.deliverables)
         summary += "\n\nDeliverable file checks:\n" + checks
+        # Verifier judges content, not only the worker's description.
+        excerpts = []
+        for path in self.deliverables[:6]:
+          try:
+            data = await self.session.read_file(self.path(str(path)))
+          except Exception:
+            data = None
+          excerpts.append(deliverable_excerpt(str(path), data))
+        if excerpts:
+          summary += ("\n\nDeliverable content excerpts:\n"
+                      + "\n\n".join(excerpts)[:16000])
       messages = [
           {"role": "system", "content": role_system_prompt("verifier")},
           {
