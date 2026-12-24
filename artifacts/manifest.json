@@ -1,20 +1,20 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-23T04:24:28Z",
+  "created": "2026-12-24T13:13:47Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
-    "tree": "7c2dd5d782f26b58f145f4a52351be9737681ae34eb533faa8041823a04a26e0",
+    "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
     "files": {
       ".github/workflows/ci.yml": "100644 191dae60946eb2439ee8426958bace32e38268f9",
-      ".github/workflows/ple-eval.yml": "100644 397645cfa3b79857f1685792fadbc089ce999f91",
+      ".github/workflows/ple-eval.yml": "100644 0380b6f9f51fa9da2d222d117feb32c7ba748bc2",
       ".github/workflows/ple-kit-check.yml": "100644 ac297750de117db677dd07a8a953848516fe559c",
       ".gitignore": "100644 e563ce99af6b9286fa6de20fa543a74f6159dde2",
       "LICENSE": "100644 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
       "README.md": "100644 c899e2e704d4eb9d98fad90839a9bb1e4044fbc6",
-      "dev/README.md": "100644 8be7ca51d298c2ced4967f8ea1aef22a947989e5",
-      "dev/kaggle_model_server.py": "100644 01566616d94d780426d842ee6f74e5d49fb4d64a",
+      "dev/README.md": "100644 02c9ce1b484d8ed8cb0439c329a3108c2e24139e",
+      "dev/kaggle_model_server.py": "100644 cd4a1b691789dd62e3eeb930caad64b43dae208e",
       "dev/prepare_local_entry.py": "100644 447c3c19d15ca7ac78042cef1f95f15a0d58215a",
       "dev/summarize_results.py": "100644 60b5e261b8c96e1840a2adf88f63a774595411b3",
       "engtools/__init__.py": "100644 bd5d8a207654731dc5cb56e1afd9b6615ed1d36a",
@@ -29,7 +29,7 @@
       "engtools/verifier.py": "100644 3b48bf230f600e95d2c934317f491fb60a1420a5",
       "engtools/verify.py": "100644 4cbf07f2e24258062281e2d3397f812ac3c513af",
       "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
-      "serve.py": "100644 d106f8d94d30f9511cc6b5f2a0165929e39346ee",
+      "serve.py": "100644 352d98632ab3aa2b0f2dda6e826b9d0381765492",
       "submission.yaml": "100644 977fc96db6bb5a267fe2d097c3980fddddae636b",
       "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40",
       "tests/test_dev_route.py": "100644 e60ce0ccac528e47f506c56abaf7b7048bed6e47",
@@ -37,25 +37,39 @@
       "tests/test_exit_guards.py": "100644 d586d0877c480c9e6d029f5d7b252ff1858bcd8c",
       "tests/test_gate_checklist_budget.py": "100644 38258fdf5ef0ee91e0488452e11e35cf6aed4319",
       "tests/test_inspect_verifier.py": "100644 9980eb0ae8108ecb0f13e23ca2ab83f1321f99db",
-      "tests/test_integration.py": "100644 f7cacc60a4e1ec0b9e163c5ddea46d0e1606c4a8",
+      "tests/test_integration.py": "100644 c17c1f042277f92fc816a9106f5ad5a728f8d195",
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "64ba3fc1464fbec7d013fe326689be49e3162381",
+    "commit": "ee8dc3565e1b1074851e1be6a98e04bc53363348",
     "dirty": false
   },
   "tasks": {
     "lv-cable-sizing": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "lv-cable-sizing__KxVXUz8",
       "ended": "ok",
       "reward": 0.0,
       "tree": "7c2dd5d782f26b58f145f4a52351be9737681ae34eb533faa8041823a04a26e0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/electrical__lv_cable_sizing__blind/output/submission.zip": "50c0681e9f634d02498a7e0a9e99e02e6865580f"
       },
       "final_message": "d995f761664e96cbad51c04e3bdb0b7f1acaa006",
+      "deleted": [],
+      "skipped": []
+    },
+    "footing-settlement-verification": {
+      "run": "run",
+      "trial": "footing-settlement-verification__ukVP2J7",
+      "ended": "ok",
+      "reward": 0.209677,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx": "0243f88482ee7cb56674661a4d92385b7071f2a4"
+      },
+      "final_message": "97477e37af48138a394c5324fea110f102e2f29e",
       "deleted": [],
       "skipped": []
     }

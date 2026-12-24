@@ -1,12 +1,12 @@
 {
   "dataset_commit": null,
-  "mean_score": 0.0,
+  "mean_score": 0.209677,
   "model": "openai-compatible/qwen3-vl:8b-instruct",
   "tasks": [
     {
-      "score": 0.0,
+      "score": 0.209677,
       "status": "ok",
-      "task_id": "lv-cable-sizing"
+      "task_id": "footing-settlement-verification"
     }
   ],
   "tasks_listed": 1,
