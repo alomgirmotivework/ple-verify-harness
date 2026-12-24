@@ -106,6 +106,24 @@ class TestHelpers(unittest.TestCase):
         self.assertTrue(serve.check_deliverable_bytes(
             "r.md", b"DRAFT - not yet computed 0"))
 
+    def test_deliverable_excerpt(self):
+        import io as _io
+        import zipfile as _zf
+        self.assertIn("Verdict: 42", serve.deliverable_excerpt(
+            "r.md", b"Verdict: 42 kN"))
+        self.assertIn("missing", serve.deliverable_excerpt("r.md", None))
+        buf = _io.BytesIO()
+        with _zf.ZipFile(buf, "w") as z:
+            z.writestr("schedule.csv", "cable,size\nC1,25\n")
+            z.writestr("model.ifc", b"binary")
+        ex = serve.deliverable_excerpt("submission.zip", buf.getvalue())
+        self.assertIn("schedule.csv", ex)
+        self.assertIn("C1,25", ex)
+        self.assertIn("binary deliverable",
+                      serve.deliverable_excerpt("m.ifc", b"\x00\x01"))
+        long_ex = serve.deliverable_excerpt("r.md", b"x" * 9000)
+        self.assertLess(len(long_ex), 4500)
+
     def test_checklist_note(self):
         self.assertEqual(serve.checklist_note([]), "")
         note = serve.checklist_note(["out/report.md"])
