@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-25T05:37:06Z",
+  "created": "2026-12-25T05:54:14Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
@@ -41,7 +41,7 @@
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "daa4f64d450b15e7d1d720d145d8a0751ca48bce",
+    "commit": "82876b842e648255f264bd3e649c98937786b695",
     "dirty": false
   },
   "tasks": {
@@ -74,16 +74,30 @@
       "skipped": []
     },
     "wind-diaphragm-shear": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "wind-diaphragm-shear__gNSYeCm",
       "ended": "ok",
       "reward": 0.0,
       "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "8f92416212614b8070838a23ac74ad06df6f497b"
       },
       "final_message": "e59cc1a24265d15767d32a93dcb8e21a00cb8bdc",
+      "deleted": [],
+      "skipped": []
+    },
+    "heat-rejection-life-cycle-cost": {
+      "run": "run",
+      "trial": "heat-rejection-life-cycle-cost__FYP3UZf",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__mechanical_task3_ct_heat_lcc__blind/output/submission.zip": "c0e5f509b47f08c16f07ce850b6b19042901fd83"
+      },
+      "final_message": "82891925d11575abde64103e2d4942c65a40ccc3",
       "deleted": [],
       "skipped": []
     }
