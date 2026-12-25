@@ -1,12 +1,12 @@
 {
   "dataset_commit": null,
-  "mean_score": 0.209677,
+  "mean_score": 0.0,
   "model": "openai-compatible/qwen3-vl:8b-instruct",
   "tasks": [
     {
-      "score": 0.209677,
-      "status": "ok",
-      "task_id": "footing-settlement-verification"
+      "score": 0.0,
+      "status": "grader failed: APIConnectionError: URLError: <urlopen error [Errno -2] Name or service not known> (3 gradings of its deliverables)",
+      "task_id": "solar-supplemental-review"
     }
   ],
   "tasks_listed": 1,
