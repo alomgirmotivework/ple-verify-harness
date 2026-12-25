@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-25T05:54:14Z",
+  "created": "2026-12-25T06:05:24Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
@@ -41,7 +41,7 @@
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "82876b842e648255f264bd3e649c98937786b695",
+    "commit": "28fddf5f185df179d26d2c6f208744a5ff20c2d9",
     "dirty": false
   },
   "tasks": {
@@ -88,16 +88,30 @@
       "skipped": []
     },
     "heat-rejection-life-cycle-cost": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "heat-rejection-life-cycle-cost__FYP3UZf",
       "ended": "ok",
       "reward": 0.0,
       "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/final_batch4__mechanical_task3_ct_heat_lcc__blind/output/submission.zip": "c0e5f509b47f08c16f07ce850b6b19042901fd83"
       },
       "final_message": "82891925d11575abde64103e2d4942c65a40ccc3",
+      "deleted": [],
+      "skipped": []
+    },
+    "mv-conveyance-study": {
+      "run": "run",
+      "trial": "mv-conveyance-study__T3G6vED",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip": "457a350373c1e836a94035cdcbbbe43f66a05ddb"
+      },
+      "final_message": "d30662424ccaaeb53510ec91a5db1d6832390296",
       "deleted": [],
       "skipped": []
     }
