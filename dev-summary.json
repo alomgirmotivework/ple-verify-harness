@@ -5,8 +5,8 @@
   "tasks": [
     {
       "score": 0.0,
-      "status": "grader failed: APIConnectionError: URLError: <urlopen error [Errno -2] Name or service not known> (3 gradings of its deliverables)",
-      "task_id": "solar-supplemental-review"
+      "status": "ok",
+      "task_id": "wind-diaphragm-shear"
     }
   ],
   "tasks_listed": 1,

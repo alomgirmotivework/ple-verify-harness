@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-24T13:13:47Z",
+  "created": "2026-12-25T05:37:06Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
@@ -41,7 +41,7 @@
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "ee8dc3565e1b1074851e1be6a98e04bc53363348",
+    "commit": "daa4f64d450b15e7d1d720d145d8a0751ca48bce",
     "dirty": false
   },
   "tasks": {
@@ -60,16 +60,30 @@
       "skipped": []
     },
     "footing-settlement-verification": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "footing-settlement-verification__ukVP2J7",
       "ended": "ok",
       "reward": 0.209677,
       "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/Thelbridge_Verification_Memo_Item051_BlockC.docx": "0243f88482ee7cb56674661a4d92385b7071f2a4"
       },
       "final_message": "97477e37af48138a394c5324fea110f102e2f29e",
+      "deleted": [],
+      "skipped": []
+    },
+    "wind-diaphragm-shear": {
+      "run": "run",
+      "trial": "wind-diaphragm-shear__gNSYeCm",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "8f92416212614b8070838a23ac74ad06df6f497b"
+      },
+      "final_message": "e59cc1a24265d15767d32a93dcb8e21a00cb8bdc",
       "deleted": [],
       "skipped": []
     }
