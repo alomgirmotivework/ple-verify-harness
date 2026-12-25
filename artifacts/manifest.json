@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-25T06:05:24Z",
+  "created": "2026-12-25T07:01:39Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
@@ -41,7 +41,7 @@
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "28fddf5f185df179d26d2c6f208744a5ff20c2d9",
+    "commit": "0bfd630f89186683f347e720c34ece9f4bd67ac2",
     "dirty": false
   },
   "tasks": {
@@ -102,16 +102,32 @@
       "skipped": []
     },
     "mv-conveyance-study": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "mv-conveyance-study__T3G6vED",
       "ended": "ok",
       "reward": 0.0,
       "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip": "457a350373c1e836a94035cdcbbbe43f66a05ddb"
       },
       "final_message": "d30662424ccaaeb53510ec91a5db1d6832390296",
+      "deleted": [],
+      "skipped": []
+    },
+    "solar-supplemental-review": {
+      "run": "run",
+      "trial": "solar-supplemental-review__i8iz3Gk",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/ALN-214_AMI_Interval_Load_Export.xlsx": "7491110f3629163e8885fc17827e3a5647450e55",
+        "filesystem/Bramwick_Commons_Screen_Memo.docx": "cd6376d81b58d18b0784c4f843448b54a900c362",
+        "filesystem/Bramwick_Commons_Screening_Memo_v1.docx": "627f7095a4c02e7e921d197b9cc760adda57b22d"
+      },
+      "final_message": "ef64b8830bf3107d49c8cbb75eb441de2ea0e692",
       "deleted": [],
       "skipped": []
     }
