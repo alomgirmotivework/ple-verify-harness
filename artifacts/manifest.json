@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-26T04:58:23Z",
+  "created": "2026-12-26T05:38:13Z",
   "harness": {
     "name": "ple-verify-harness",
     "model_api": "openai-compatible/qwen3-vl:8b-instruct",
@@ -41,7 +41,7 @@
       "tests/test_playbooks.py": "100644 4ec0badf34fb93aac2237bba5d5955b3e15f8400",
       "tests/test_roles_shape.py": "100644 c9d1747b4702f275ca01493c6d563291dc0e5c64"
     },
-    "commit": "f6c6658e709f21e107cb855b0c5893b18845c257",
+    "commit": "4e2af3fc69dace5188765dc4a2d245600e83c6be",
     "dirty": false
   },
   "tasks": {
@@ -144,17 +144,29 @@
       "skipped": []
     },
     "shoring-design-verification": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "run",
       "trial": "shoring-design-verification__33aTzKZ",
       "ended": "ok; graded again from its deliverables",
       "reward": 0.016393,
       "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/Register_Response_A_Vance_07202026.txt": "cb4075683deb8d87f4f4f778a6104dd2cd4696cf",
         "filesystem/Thelbridge_Verification_Memo_Item048_BlockB.docx": "335e97434ffe05bed615935269ca905d27822815"
       },
       "final_message": "9e258a088d416ec91e60d8b20dfee8d235fe9885",
+      "deleted": [],
+      "skipped": []
+    },
+    "emergency-spillway-check": {
+      "run": "run",
+      "trial": "emergency-spillway-check__6xWnQAS",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "21b821ba2fc941541d7513f9f73d52c15bf9435d91601c439d1770c7d43745a1",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {},
+      "final_message": "a3923a2fe127148ae366fd23815eb94c820fd132",
       "deleted": [],
       "skipped": []
     }
