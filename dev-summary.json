@@ -5,7 +5,7 @@
   "tasks": [
     {
       "score": 0.0,
-      "status": "grader failed: APIStatusError: HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the con (3 gradings of its deliverables)",
+      "status": "grader failed: APIConnectionError: URLError: <urlopen error [Errno -3] Temporary failure in name resolution> (3 gradings of its deliverables)",
       "task_id": "permission-to-operate-memo"
     }
   ],
